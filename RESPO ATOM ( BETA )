@@ -1,0 +1,212 @@
+-- LocalScript - StarterPlayerScripts
+-- Nome: RESPO TZMENU HITB (com Slider de Speed)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+-- GUI principal
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "RESPO TZMENU HITB"
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Botão abrir menu
+local OpenButton = Instance.new("TextButton")
+OpenButton.Size = UDim2.new(0, 60, 0, 60)
+OpenButton.Position = UDim2.new(0, 20, 0.5, -30)
+OpenButton.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+OpenButton.Text = "💥"
+OpenButton.TextSize = 28
+OpenButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+OpenButton.Parent = ScreenGui
+OpenButton.Font = Enum.Font.GothamBold
+OpenButton.BackgroundTransparency = 0.2
+
+-- Deixar arrastável
+local dragging, dragInput, dragStart, startPos
+local function update(input)
+	local delta = input.Position - dragStart
+	OpenButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+OpenButton.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = OpenButton.Position
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+OpenButton.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		dragInput = input
+	end
+end)
+UserInputService.InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		update(input)
+	end
+end)
+
+-- Menu Frame
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 270, 0, 180)
+MainFrame.Position = UDim2.new(0.5, -135, 0.5, -90)
+MainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+MainFrame.BorderSizePixel = 0
+MainFrame.Visible = false
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundTransparency = 0.1
+MainFrame.ClipsDescendants = true
+
+-- Tween abrir/fechar menu
+local function toggleMenu()
+	if not MainFrame.Visible then
+		MainFrame.Visible = true
+		MainFrame.Size = UDim2.new(0,0,0,0)
+		local openTween = TweenService:Create(MainFrame, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{Size = UDim2.new(0,270,0,180)})
+		openTween:Play()
+	else
+		local closeTween = TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{Size = UDim2.new(0,0,0,0)})
+		closeTween:Play()
+		closeTween.Completed:Connect(function()
+			MainFrame.Visible = false
+		end)
+	end
+end
+OpenButton.MouseButton1Click:Connect(toggleMenu)
+
+-- Título
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1,0,0,30)
+Title.BackgroundTransparency = 1
+Title.Text = "💥 RESPO TZMENU HITB"
+Title.TextColor3 = Color3.fromRGB(255, 200, 50)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 20
+Title.Parent = MainFrame
+
+-- Criar botão
+local function createButton(name, posY)
+	local Btn = Instance.new("TextButton")
+	Btn.Size = UDim2.new(0.9,0,0,40)
+	Btn.Position = UDim2.new(0.05,0,0,posY)
+	Btn.BackgroundColor3 = Color3.fromRGB(40,40,40)
+	Btn.TextColor3 = Color3.fromRGB(255,255,255)
+	Btn.TextSize = 18
+	Btn.Font = Enum.Font.Gotham
+	Btn.Text = name
+	Btn.Parent = MainFrame
+	Btn.AutoButtonColor = true
+	Btn.BackgroundTransparency = 0.2
+	return Btn
+end
+
+local HitboxBtn = createButton("📦 HITBOX", 40)
+
+-------------------
+-- HITBOX
+-------------------
+local HitboxEnabled = false
+local HitboxSize = Vector3.new(10, 10, 10)
+
+local function toggleHitbox()
+	HitboxEnabled = not HitboxEnabled
+	if HitboxEnabled then
+		for _,plr in pairs(Players:GetPlayers()) do
+			if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+				plr.Character.HumanoidRootPart.Size = HitboxSize
+				plr.Character.HumanoidRootPart.Transparency = 0.5
+				plr.Character.HumanoidRootPart.BrickColor = BrickColor.new("Really red")
+				plr.Character.HumanoidRootPart.Material = Enum.Material.Neon
+			end
+		end
+		HitboxBtn.Text = "📦 HITBOX [ON]"
+	else
+		for _,plr in pairs(Players:GetPlayers()) do
+			if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+				plr.Character.HumanoidRootPart.Size = Vector3.new(2,2,1)
+				plr.Character.HumanoidRootPart.Transparency = 1
+				plr.Character.HumanoidRootPart.Material = Enum.Material.Plastic
+			end
+		end
+		HitboxBtn.Text = "📦 HITBOX [OFF]"
+	end
+end
+HitboxBtn.MouseButton1Click:Connect(toggleHitbox)
+
+-------------------
+-- SLIDER DE SPEED
+-------------------
+local SpeedValue = 16
+local MinSpeed, MaxSpeed = 16, 200
+
+-- Frame slider
+local SliderFrame = Instance.new("Frame")
+SliderFrame.Size = UDim2.new(0.9,0,0,40)
+SliderFrame.Position = UDim2.new(0.05,0,0,100)
+SliderFrame.BackgroundColor3 = Color3.fromRGB(40,40,40)
+SliderFrame.Parent = MainFrame
+SliderFrame.BorderSizePixel = 0
+SliderFrame.BackgroundTransparency = 0.2
+
+local SliderBar = Instance.new("Frame")
+SliderBar.Size = UDim2.new(1,0,0,6)
+SliderBar.Position = UDim2.new(0,0,0.5,-3)
+SliderBar.BackgroundColor3 = Color3.fromRGB(80,80,80)
+SliderBar.Parent = SliderFrame
+SliderBar.BorderSizePixel = 0
+
+local SliderKnob = Instance.new("Frame")
+SliderKnob.Size = UDim2.new(0,14,0,20)
+SliderKnob.Position = UDim2.new(0,0,0.5,-10)
+SliderKnob.BackgroundColor3 = Color3.fromRGB(255,200,50)
+SliderKnob.Parent = SliderFrame
+SliderKnob.BorderSizePixel = 0
+SliderKnob.ZIndex = 2
+
+local SpeedLabel = Instance.new("TextLabel")
+SpeedLabel.Size = UDim2.new(1,0,0,20)
+SpeedLabel.Position = UDim2.new(0,0,0,-20)
+SpeedLabel.BackgroundTransparency = 1
+SpeedLabel.Text = "🏃 SPEED: "..SpeedValue
+SpeedLabel.TextColor3 = Color3.fromRGB(255,255,255)
+SpeedLabel.Font = Enum.Font.GothamBold
+SpeedLabel.TextSize = 14
+SpeedLabel.Parent = SliderFrame
+
+-- Função atualizar slider
+local function setSpeedFromX(x)
+	local rel = math.clamp((x - SliderBar.AbsolutePosition.X) / SliderBar.AbsoluteSize.X, 0, 1)
+	SliderKnob.Position = UDim2.new(rel, -7, 0.5, -10)
+	SpeedValue = math.floor(MinSpeed + (MaxSpeed - MinSpeed) * rel)
+	SpeedLabel.Text = "🏃 SPEED: "..SpeedValue
+	if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+		LocalPlayer.Character:FindFirstChildOfClass("Humanoid").WalkSpeed = SpeedValue
+	end
+end
+
+SliderKnob.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		local moveConn, releaseConn
+		moveConn = UserInputService.InputChanged:Connect(function(input2)
+			if input2.UserInputType == Enum.UserInputType.MouseMovement or input2.UserInputType == Enum.UserInputType.Touch then
+				setSpeedFromX(input2.Position.X)
+			end
+		end)
+		releaseConn = UserInputService.InputEnded:Connect(function(input2)
+			if input2.UserInputType == Enum.UserInputType.MouseButton1 or input2.UserInputType == Enum.UserInputType.Touch then
+				moveConn:Disconnect()
+				releaseConn:Disconnect()
+			end
+		end)
+	end
+end)
